@@ -83,7 +83,7 @@ class RedisSessionInterface(BaseSessionInterface):
 
 
 @app.listener("before_server_start")
-async def before_server_start(_app, _):
+async def before_server_start(_app):
     """Initialize database connection and Redis cache."""
     _app.ctx.engine = create_async_engine(SANIC_CONFIG["DB_URL"])
 
@@ -103,9 +103,9 @@ async def before_server_start(_app, _):
 
 
 @app.listener("after_server_stop")
-async def after_server_stop(_app, __):
+async def after_server_stop(_app):
     """Close all db connection on server stop."""
-    _app.ctx.redis.close()
+    await _app.ctx.redis.aclose()
 
 
 @app.middleware("request")

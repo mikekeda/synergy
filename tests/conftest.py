@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 from sqlalchemy import insert
@@ -14,10 +15,7 @@ from models import Base, Course, User
 app.config["WTF_CSRF_ENABLED"] = False
 
 
-@pytest.fixture
-async def db_setup():
-    """Create test databases and tables before tests run and drop them after."""
-
+async def _create_tables() -> None:
     engine = create_async_engine(SANIC_CONFIG["DB_URL"])
 
     async with engine.begin() as conn:
@@ -37,7 +35,22 @@ async def db_setup():
 
         await conn.commit()
 
-    yield engine
+    await engine.dispose()
+
+
+async def _drop_tables() -> None:
+    engine = create_async_engine(SANIC_CONFIG["DB_URL"])
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+
+    await engine.dispose()
+
+
+@pytest.fixture
+def db_setup():
+    """Create test databases and tables before tests run and drop them after."""
+    # A plain fixture: the tests are not async, and an async fixture would need a pytest plugin to run it.
+    asyncio.run(_create_tables())
+    yield
+    asyncio.run(_drop_tables())

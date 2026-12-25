@@ -16,22 +16,22 @@ from forms import UserForm, UserEditForm
 from models import Course, User, UserCourse
 
 
-def get_arg(request: Request, arg: str, _type: type, default):
-    """Get request argument."""
+def get_arg(request: Request, arg: str, default: int, maximum: int = 1_000_000) -> int:
+    """Get a number between 1 and maximum from the query string; anything else gives the default."""
     try:
-        return _type(request.args.get(arg, default))
+        value = int(request.args.get(arg, default))
     except ValueError:
-        pass
+        return default
 
-    return default
+    return value if 1 <= value <= maximum else default
 
 
 @app.route("/")
 async def users_page(request: Request):
     """Users list."""
     # Get current page, convert to int to prevent SQL injection.
-    page = get_arg(request, "page", int, default_page)
-    items_per_page = get_arg(request, "items", int, default_items_per_page)
+    page = get_arg(request, "page", default_page)
+    items_per_page = get_arg(request, "items", default_items_per_page, maximum=100)
 
     # Get search string.
     search = request.args.get("search", "")
@@ -62,7 +62,7 @@ async def users_page(request: Request):
 async def courses_page(request: Request):
     """Courses list."""
     # Get current page.
-    page = get_arg(request, "page", int, default_page)
+    page = get_arg(request, "page", default_page)
 
     courses = await request.ctx.conn.execute(
         select(Course).limit(default_items_per_page).offset((page - 1) * default_items_per_page)

@@ -1,5 +1,7 @@
 from urllib.parse import urlencode
 
+import pytest
+
 from tests.conftest import app
 
 
@@ -28,6 +30,14 @@ def test_home_page(db_setup):
 def test_courses_page(db_setup):
     _, response = app.test_client.get("/courses")
     assert response.status == 200
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "99999999999999999999", "invalid", ""])
+def test_wrong_numbers_show_the_default_page(db_setup, value):
+    for url in (f"/?page={value}", f"/?items={value}", f"/courses?page={value}"):
+        _, response = app.test_client.get(url)
+        assert (url, response.status) == (url, 200)
+        assert "test_user_1" in response.text or "Python-Base" in response.text
 
 
 def test_about_page(db_setup):
